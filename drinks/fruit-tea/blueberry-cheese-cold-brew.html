@@ -77,6 +77,18 @@
   .servings button:disabled{background:var(--line);cursor:not-allowed;}
   .servings button:focus-visible{outline:3px solid var(--berry);outline-offset:2px;}
 
+  /* pot picker */
+  .pots{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;margin:1.6rem auto 0;}
+  .pots button{
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:.8rem;letter-spacing:.02em;
+    background:#fff;color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:.5rem 1rem;cursor:pointer;transition:background .12s ease,color .12s ease;
+  }
+  .pots button.active{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .pots button:focus-visible{outline:3px solid var(--line);outline-offset:2px;}
+  .servings .label{text-transform:none;letter-spacing:.04em;}
+  @media print{ .pots button:not(.active){display:none;} .pots button.active{background:none;color:var(--ink);} }
+
   section{margin-top:2.6rem;}
   .section-head{display:flex;align-items:baseline;gap:.8rem;border-bottom:1px solid var(--line);padding-bottom:.5rem;margin-bottom:1.3rem;}
   .section-head h2{font-size:1.4rem;font-weight:400;color:var(--berry);}
@@ -167,21 +179,26 @@
     <div class="eyebrow">Cold Brew &middot; Tart Berry Tisane</div>
     <div class="han">蓝莓乳酪</div>
     <h1>Blueberry&nbsp;Cheese <em>Cold&nbsp;Brew</em></h1>
-    <p class="tagline">A deep blue-purple, tart-sweet berry infusion of hibiscus and blackcurrant with blueberry and apple — slow-steeped cold in a 1L pitcher and strained over ice. (No dairy — "cheese" is just the mellow, creamy flavour name.)</p>
+    <p class="tagline">A deep blue-purple, tart-sweet berry infusion of hibiscus and blackcurrant with blueberry and apple — slow-steeped cold in the 1L Mongdio Pot or 700ml Glass Teapot and strained over ice. (No dairy — "cheese" is just the mellow, creamy flavour name.)</p>
     <div class="meta">
-      <span class="chip">1L pitcher or jar</span>
+      <span class="chip js-pot">1L Mongdio Pot</span>
       <span class="chip">6–12 h steep</span>
       <span class="chip">Caffeine-free</span>
       <span class="chip">Best served cold</span>
     </div>
 
+    <div class="pots" role="group" aria-label="Choose your pot">
+      <button type="button" data-pot="mongdio" class="active" aria-pressed="true">1L Mongdio Pot</button>
+      <button type="button" data-pot="teapot" aria-pressed="false">700ml Glass Teapot</button>
+    </div>
+
     <div class="servings" aria-label="Adjust batch size">
-      <button id="minus" aria-label="Fewer glasses">&minus;</button>
+      <button id="minus" aria-label="Fewer pots">&minus;</button>
       <div>
-        <div class="count"><span id="count">4</span> glasses</div>
-        <div class="label">Batch size</div>
+        <div class="count"><span id="count">1</span> <span id="countUnit">pot</span></div>
+        <div class="label" id="batchVol">1 L &middot; about 4 glasses</div>
       </div>
-      <button id="plus" aria-label="More glasses">+</button>
+      <button id="plus" aria-label="More pots">+</button>
     </div>
   </header>
 
@@ -195,15 +212,15 @@
     <ol class="steps">
       <li>
         <span class="step-title">Add the tea</span>
-        <span class="step-body">Add the Blueberry Cheese tea straight into your pitcher or jar. Break up any large dried fruit or apple pieces so they soak evenly.</span>
+        <span class="step-body">Break up any large dried fruit or apple pieces, then spoon the Blueberry Cheese tea into a disposable filter bag and drop it into the <span class="js-pot">1L Mongdio Pot</span>.</span>
       </li>
       <li>
         <span class="step-title">Add the apple and blueberries</span>
-        <span class="step-body">Slice the apple thin (skin on, washed) and add to the bottle along with the fresh blueberries. Lightly press a few blueberries against the side to release their juice and deepen the colour.</span>
+        <span class="step-body">Slice the apple thin (skin on, washed) and add to the pot along with the fresh blueberries. Lightly press a few blueberries against the side to release their juice and deepen the colour.</span>
       </li>
       <li>
         <span class="step-title">Fill with cold water</span>
-        <span class="step-body">Pour in <strong>1L</strong> of cold filtered water. The tea, flowers, and fruit will float and steep freely in the water.</span>
+        <span class="step-body">Pour in <strong class="js-water">1 L</strong> of cold filtered water. The tea bag and fruit will float and steep freely in the water.</span>
       </li>
       <li>
         <span class="step-title">Swirl, cap, and chill</span>
@@ -253,7 +270,7 @@
     </ul>
   </div>
 
-  <footer>Brewed in a 1L pitcher · 蓝莓乳酪 · Best served cold</footer>
+  <footer>Brewed in the <span class="js-pot">1L Mongdio Pot</span> · 蓝莓乳酪 · Best served cold</footer>
 </div>
 
 <script>
@@ -261,9 +278,12 @@
   "use strict";
 
   /* ---------- Ingredient scaling ---------- */
-  var BASE = 4;            // base batch = 4 glasses (1 litre)
-  var MIN = 1, MAX = 16;
-  var servings = BASE;
+  var BASE_ML = 1000;      // ingredient amounts below are for 1 litre
+  var POTS = {mongdio:{ml:1000,name:"1L Mongdio Pot"}, teapot:{ml:700,name:"700ml Glass Teapot"}};
+  var pot = "mongdio";
+  try{ var saved = localStorage.getItem("brewPot"); if(POTS[saved]) pot = saved; }catch(e){}
+  var MIN = 1, MAX = 4;
+  var servings = 1;        // number of pots
 
   var ingredients = [
     {key:"tea",    name:"Blueberry Cheese fruit tea (蓝莓乳酪)", amount:10,    unit:"g",   mode:"half"},
@@ -307,8 +327,20 @@
     return asFraction(v) + (item.unit ? " " + item.unit : "");
   }
 
+  function renderPot(totalMl){
+    document.getElementById("count").textContent = servings;
+    document.getElementById("countUnit").textContent = servings === 1 ? "pot" : "pots";
+    var vol = totalMl >= 1000 ? (Math.round(totalMl/100)/10) + " L" : Math.round(totalMl) + " ml";
+    document.getElementById("batchVol").innerHTML = vol + " &middot; about " + Math.max(1, Math.round(totalMl/250)) + " glasses";
+    var nodes = document.querySelectorAll(".js-pot");
+    for(var i=0;i<nodes.length;i++){ nodes[i].textContent = POTS[pot].name; }
+    nodes = document.querySelectorAll(".js-water");
+    for(var j=0;j<nodes.length;j++){ nodes[j].textContent = vol; }
+  }
+
   function renderIngredients(){
-    var factor = servings / BASE;
+    var totalMl = servings * POTS[pot].ml;
+    var factor = totalMl / BASE_ML;
     var html = "";
     for(var i=0;i<ingredients.length;i++){
       var it = ingredients[i];
@@ -316,7 +348,7 @@
       html += '<li><span class="amt">' + format(it, factor) + '</span><span>' + name + '</span></li>';
     }
     document.getElementById("ingredients").innerHTML = html;
-    document.getElementById("count").textContent = servings;
+    renderPot(totalMl);
   }
 
   function setServings(n){
@@ -328,7 +360,23 @@
 
   document.getElementById("minus").addEventListener("click", function(){ setServings(servings-1); });
   document.getElementById("plus").addEventListener("click", function(){ setServings(servings+1); });
-  setServings(BASE);
+  setServings(1);
+
+  var potBtns = document.querySelectorAll(".pots button");
+  function setPot(key){
+    pot = key;
+    for(var i=0;i<potBtns.length;i++){
+      var on = potBtns[i].getAttribute("data-pot") === key;
+      potBtns[i].classList.toggle("active", on);
+      potBtns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    try{ localStorage.setItem("brewPot", key); }catch(e){}
+    renderIngredients();
+  }
+  for(var p=0;p<potBtns.length;p++){
+    potBtns[p].addEventListener("click", function(){ setPot(this.getAttribute("data-pot")); });
+  }
+  setPot(pot);
 
   /* ---------- Countdown timers ---------- */
   function fmtTime(s){

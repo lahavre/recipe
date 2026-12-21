@@ -77,6 +77,18 @@
   .servings button:disabled{background:var(--line);cursor:not-allowed;}
   .servings button:focus-visible{outline:3px solid var(--gold);outline-offset:2px;}
 
+  /* pot picker */
+  .pots{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;margin:1.6rem auto 0;}
+  .pots button{
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:.8rem;letter-spacing:.02em;
+    background:#fff;color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:.5rem 1rem;cursor:pointer;transition:background .12s ease,color .12s ease;
+  }
+  .pots button.active{background:var(--cherry);border-color:var(--cherry);color:#fff;}
+  .pots button:focus-visible{outline:3px solid var(--line);outline-offset:2px;}
+  .servings .label{text-transform:none;letter-spacing:.04em;}
+  @media print{ .pots button:not(.active){display:none;} .pots button.active{background:none;color:var(--ink);} }
+
   section{margin-top:2.6rem;}
   .section-head{display:flex;align-items:baseline;gap:.8rem;border-bottom:1px solid var(--line);padding-bottom:.5rem;margin-bottom:1.3rem;}
   .section-head h2{font-size:1.4rem;font-weight:400;color:var(--rose);}
@@ -169,19 +181,19 @@
     <h1>Cherry&nbsp;Rose <em>Hot&nbsp;Tea</em></h1>
     <p class="tagline">A warm, ruby-red infusion of hibiscus and rose with blackcurrant and peach — steeped just off the boil, sweetened while hot, and served warm (or poured over ice).</p>
     <div class="meta">
-      <span class="chip">Pot or cup · ~1L</span>
+      <span class="chip">700ml Glass Teapot</span>
       <span class="chip">5–8 min steep</span>
       <span class="chip">Caffeine-free</span>
       <span class="chip">Sweeten while hot</span>
     </div>
 
     <div class="servings" aria-label="Adjust batch size">
-      <button id="minus" aria-label="Fewer cups">&minus;</button>
+      <button id="minus" aria-label="Fewer pots">&minus;</button>
       <div>
-        <div class="count"><span id="count">4</span> cups</div>
-        <div class="label">Batch size</div>
+        <div class="count"><span id="count">1</span> <span id="countUnit">pot</span></div>
+        <div class="label" id="batchVol">1 L &middot; about 4 cups</div>
       </div>
-      <button id="plus" aria-label="More cups">+</button>
+      <button id="plus" aria-label="More pots">+</button>
     </div>
   </header>
 
@@ -195,11 +207,11 @@
     <ol class="steps">
       <li>
         <span class="step-title">Boil the water</span>
-        <span class="step-body">Bring fresh water to a boil, then let it settle for a few seconds so it's just off the boil. Warm your teapot or cup with a little of it if you like — it keeps the brew hotter for longer.</span>
+        <span class="step-body">Bring fresh water to a boil, then let it settle for a few seconds so it's just off the boil. Warm the teapot with a little of it if you like — it keeps the brew hotter for longer.</span>
       </li>
       <li>
         <span class="step-title">Add the tea</span>
-        <span class="step-body">Put the cherry rose tea into the pot or a cup (or an infuser basket). Add the dried rose buds now too if using — the few minutes of hot steeping draws the rose out gently. Break up any large peach or fruit chunks so they extract evenly.</span>
+        <span class="step-body">Put the cherry rose tea into the teapot's glass infuser basket. Add the dried rose buds now too if using — the few minutes of hot steeping draws the rose out gently. Break up any large peach or fruit chunks so they extract evenly.</span>
       </li>
       <li>
         <span class="step-title">Pour, cover, and steep</span>
@@ -226,7 +238,7 @@
       </li>
       <li>
         <span class="step-title">Strain and serve</span>
-        <span class="step-body">Strain into cups through a fine sieve (or lift out the infuser). Serve hot, dropping a fresh peach or citrus slice into each cup. Or sweeten it a touch stronger and pour over ice for a quick iced version — it's lovely chilled.</span>
+        <span class="step-body">Strain into cups through a fine sieve (or just lift out the infuser basket). Serve hot, dropping a fresh peach or citrus slice into each cup. Or sweeten it a touch stronger and pour over ice for a quick iced version — it's lovely chilled.</span>
       </li>
     </ol>
   </section>
@@ -251,9 +263,11 @@
   "use strict";
 
   /* ---------- Ingredient scaling ---------- */
-  var BASE = 4;            // base batch = 4 cups (1 litre)
-  var MIN = 1, MAX = 16;
-  var servings = BASE;
+  var BASE_ML = 1000;      // ingredient amounts below are for 1 litre
+  var POTS = {teapot:{ml:700,name:"700ml Glass Teapot"}};
+  var pot = "teapot";
+  var MIN = 1, MAX = 4;
+  var servings = 1;        // number of pots
 
   var ingredients = [
     {key:"tea",    name:"Cherry Rose fruit tea (樱桃玫瑰)", amount:9,    unit:"g",   mode:"half"},
@@ -297,8 +311,20 @@
     return asFraction(v) + (item.unit ? " " + item.unit : "");
   }
 
+  function renderPot(totalMl){
+    document.getElementById("count").textContent = servings;
+    document.getElementById("countUnit").textContent = servings === 1 ? "pot" : "pots";
+    var vol = totalMl >= 1000 ? (Math.round(totalMl/100)/10) + " L" : Math.round(totalMl) + " ml";
+    document.getElementById("batchVol").innerHTML = vol + " &middot; about " + Math.max(1, Math.round(totalMl/250)) + " cups";
+    var nodes = document.querySelectorAll(".js-pot");
+    for(var i=0;i<nodes.length;i++){ nodes[i].textContent = POTS[pot].name; }
+    nodes = document.querySelectorAll(".js-water");
+    for(var j=0;j<nodes.length;j++){ nodes[j].textContent = vol; }
+  }
+
   function renderIngredients(){
-    var factor = servings / BASE;
+    var totalMl = servings * POTS[pot].ml;
+    var factor = totalMl / BASE_ML;
     var html = "";
     for(var i=0;i<ingredients.length;i++){
       var it = ingredients[i];
@@ -306,7 +332,7 @@
       html += '<li><span class="amt">' + format(it, factor) + '</span><span>' + name + '</span></li>';
     }
     document.getElementById("ingredients").innerHTML = html;
-    document.getElementById("count").textContent = servings;
+    renderPot(totalMl);
   }
 
   function setServings(n){
@@ -318,7 +344,7 @@
 
   document.getElementById("minus").addEventListener("click", function(){ setServings(servings-1); });
   document.getElementById("plus").addEventListener("click", function(){ setServings(servings+1); });
-  setServings(BASE);
+  setServings(1);
 
   /* ---------- Countdown timers ---------- */
   function fmtTime(s){

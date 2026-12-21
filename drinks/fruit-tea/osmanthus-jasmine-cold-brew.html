@@ -68,6 +68,17 @@
   .servings .count{font-size:1.15rem;color:var(--bark);min-width:5.5rem;text-align:center;}
   .servings .count b{font-weight:600;}
 
+  /* pot picker */
+  .pots{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;margin:1.6rem auto 0;}
+  .pots button{
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:.8rem;letter-spacing:.02em;
+    background:#fff;color:var(--muted);border:1px solid var(--line);border-radius:999px;
+    padding:.5rem 1rem;cursor:pointer;transition:.15s;
+  }
+  .pots button.active{background:var(--bark);border-color:var(--bark);color:#fff;}
+  .pots button:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+  @media print{ .pots button:not(.active){display:none;} .pots button.active{background:none;color:var(--ink);} }
+
   section{margin-top:2.6rem;}
   h2{
     font-family:"Helvetica Neue",Arial,sans-serif;text-transform:uppercase;
@@ -178,19 +189,24 @@
     <div class="eyebrow">Cold Brew · Floral Fruit Tisane</div>
     <div class="han">桂花茉莉</div>
     <h1>Osmanthus <em>Jasmine</em> Cold Brew</h1>
-    <p class="tagline">A soft, golden floral-fruit infusion of apricot-sweet osmanthus and jasmine over dried tropical fruit and rose — slow-steeped cold in a 1L pitcher and strained over ice.</p>
+    <p class="tagline">A soft, golden floral-fruit infusion of apricot-sweet osmanthus and jasmine over dried tropical fruit and rose — slow-steeped cold in the 1L Mongdio Pot or 700ml Glass Teapot and strained over ice.</p>
     <div class="meta">
-      <span class="chip">1L pitcher or jar</span>
+      <span class="chip js-pot">1L Mongdio Pot</span>
       <span class="chip">6–12 h steep</span>
       <span class="chip">Caffeine-free</span>
       <span class="chip">Best served cold</span>
     </div>
 
+    <div class="pots" role="group" aria-label="Choose your pot">
+      <button type="button" data-pot="mongdio" class="active" aria-pressed="true">1L Mongdio Pot</button>
+      <button type="button" data-pot="teapot" aria-pressed="false">700ml Glass Teapot</button>
+    </div>
+
     <div class="servings" role="group" aria-label="Batch size">
       <span class="lbl">Batch</span>
-      <button id="minus" aria-label="Fewer glasses">−</button>
-      <span class="count"><b id="svCount">4</b> glasses<br><small id="svVol">1 L</small></span>
-      <button id="plus" aria-label="More glasses">+</button>
+      <button id="minus" aria-label="Fewer pots">−</button>
+      <span class="count"><b id="svCount">1</b> <span id="svUnit">pot</span><br><small id="svVol">1 L · about 4 glasses</small></span>
+      <button id="plus" aria-label="More pots">+</button>
     </div>
   </header>
 
@@ -204,7 +220,7 @@
     <ol class="steps">
       <li>
         <span class="step-title">Add the tea</span>
-        <span class="step-body">Add the osmanthus jasmine tea straight into your pitcher or jar. Break up any large dried fruit chunks so they soak evenly.</span>
+        <span class="step-body">Break up any large dried fruit chunks, then spoon the osmanthus jasmine tea into a disposable filter bag and drop it into the <span class="js-pot">1L Mongdio Pot</span>.</span>
       </li>
       <li>
         <span class="step-title">Add the fresh fruit</span>
@@ -212,7 +228,7 @@
       </li>
       <li>
         <span class="step-title">Fill with cold water</span>
-        <span class="step-body">Pour in <b>1L</b> of cold filtered water. The tea, flowers, and fruit will float and steep freely in the water.</span>
+        <span class="step-body">Pour in <b class="js-water">1 L</b> of cold filtered water. The tea bag and fruit will float and steep freely in the water.</span>
       </li>
       <li>
         <span class="step-title">Swirl, cap, and chill</span>
@@ -247,15 +263,15 @@
   <div class="notes">
     <h2>Good to know</h2>
     <ul>
-      <li>Straining only happens <em>when you pour</em> — all the steeping happens loose in the pitcher.</li>
+      <li>The filter bag keeps the leaves and petals contained, so the sieve only has to catch the fresh fruit when you pour.</li>
       <li>Unlike real tea leaves, this fruit-and-flower blend won't turn bitter if it sits, just gradually fuller. To stop it, strain the whole batch into another container.</li>
       <li>With fresh apple in it, drink within <b>1–2 days</b> and give it a sniff before drinking on day 2.</li>
-      <li>Half an apple (6–8 thin slices) is right for 1L — enough to round out the cup without burying the delicate osmanthus and jasmine.</li>
+      <li>Half an apple (6–8 thin slices) is right for 1 L (about 4 slices for the 700ml teapot) — enough to round out the cup without burying the delicate osmanthus and jasmine.</li>
       <li>Rock sugar is cleaner and more neutral; honey adds its own floral warmth. Either way, make it a syrup first.</li>
     </ul>
   </div>
 
-  <footer>Brewed in a 1L pitcher · 桂花茉莉 · Best served cold</footer>
+  <footer>Brewed in the <span class="js-pot">1L Mongdio Pot</span> · 桂花茉莉 · Best served cold</footer>
 </div>
 
 <script>
@@ -322,23 +338,49 @@
     });
   }
 
-  // ---- Servings control ----
-  var count = base;
+  // ---- Pot + batch control (ingredient amounts above are for 1 litre) ----
+  var POTS = {mongdio:{ml:1000,name:"1L Mongdio Pot"}, teapot:{ml:700,name:"700ml Glass Teapot"}};
+  var pot = "mongdio";
+  try{ var saved = localStorage.getItem("brewPot"); if(POTS[saved]) pot = saved; }catch(e){}
+  var count = 1;           // number of pots
   var svCount = document.getElementById("svCount");
+  var svUnit = document.getElementById("svUnit");
   var svVol = document.getElementById("svVol");
   function updateServings(){
+    var totalMl = count * POTS[pot].ml;
+    var vol = totalMl >= 1000 ? (Math.round(totalMl/100)/10) + " L" : Math.round(totalMl) + " ml";
     svCount.textContent = count;
-    var litres = (count/base);
-    svVol.textContent = (Math.round(litres*100)/100).toString().replace(/\.00$/,"").replace(/(\.\d)0$/,"$1") + " L";
-    renderIngredients(count/base);
+    svUnit.textContent = count === 1 ? "pot" : "pots";
+    svVol.textContent = vol + " · about " + Math.max(1, Math.round(totalMl/250)) + " glasses";
+    var nodes = document.querySelectorAll(".js-pot");
+    for(var i=0;i<nodes.length;i++){ nodes[i].textContent = POTS[pot].name; }
+    nodes = document.querySelectorAll(".js-water");
+    for(var j=0;j<nodes.length;j++){ nodes[j].textContent = vol; }
+    document.getElementById("minus").disabled = (count <= 1);
+    document.getElementById("plus").disabled = (count >= 4);
+    renderIngredients(totalMl / 1000);
   }
   document.getElementById("plus").addEventListener("click", function(){
-    if(count < 12){count += 2; updateServings();}
+    if(count < 4){count += 1; updateServings();}
   });
   document.getElementById("minus").addEventListener("click", function(){
-    if(count > 2){count -= 2; updateServings();}
+    if(count > 1){count -= 1; updateServings();}
   });
-  updateServings();
+  var potBtns = document.querySelectorAll(".pots button");
+  function setPot(key){
+    pot = key;
+    for(var i=0;i<potBtns.length;i++){
+      var on = potBtns[i].getAttribute("data-pot") === key;
+      potBtns[i].classList.toggle("active", on);
+      potBtns[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    try{ localStorage.setItem("brewPot", key); }catch(e){}
+    updateServings();
+  }
+  for(var p=0;p<potBtns.length;p++){
+    potBtns[p].addEventListener("click", function(){ setPot(this.getAttribute("data-pot")); });
+  }
+  setPot(pot);
 
   // ---- Steep timer ----
   function initTimer(el){

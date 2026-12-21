@@ -96,6 +96,14 @@ No other file needs to change — the home page never needs to be touched when a
 
 Only split a subcategory into this accordion once it has (or will soon have) recipes on both sides — a single flat `<section class="shelf">` is the default for every other subcategory page and needs no extra script. `--accent` is `#3d6b99` (cold) / `#c9622f` (hot) by convention; reuse those exact colors if this pattern gets added elsewhere.
 
+## Brewing vessels (Fruit Tea / Tea)
+
+Drink cards name the two real vessels: the **1L Mongdio Pot** (cold brew only; the tea goes in a disposable filter bag, loose in the pot) and the **700ml Glass Teapot** (hot or cold; glass infuser basket, stovetop-safe). Ingredient amounts in each card's script are written per 1 litre.
+
+- **Cold brew cards** show a pot picker (`.pots` buttons, `data-pot="mongdio"` / `"teapot"`) above a batch stepper that counts pots (1–4). Amounts scale by `pots × pot ml / 1000`. Any text that names the pot or the water volume carries `class="js-pot"` / `class="js-water"` so it updates with the choice. The chosen pot is remembered across cards in `localStorage` (`brewPot`).
+- **Hot fruit tea cards** use the same pots stepper with the 700ml Glass Teapot fixed (no picker).
+- Longjing scales by cups (200 ml each) and defaults to 3 cups so it fits the teapot.
+
 ## Breadcrumbs
 
 **Subcategory pages** (`<category>/<subcategory>/index.html`) show a two-part breadcrumb, not three:

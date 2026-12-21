@@ -186,7 +186,7 @@
     <h1>West&nbsp;Lake <em>Longjing</em></h1>
     <p class="tagline">Pre-Qingming Dragon Well from Longjing Village — tender flat leaves brewed gently in a glass teapot. Cool water, a short steep, poured clear and re-steeped. No sugar, no fruit; just the leaf.</p>
     <div class="meta">
-      <span class="chip">Glass teapot</span>
+      <span class="chip">700ml Glass Teapot</span>
       <span class="chip">80–85°C water</span>
       <span class="chip">2–3 infusions</span>
       <span class="chip">Best served fresh</span>
@@ -202,7 +202,7 @@
     <div class="servings" aria-label="Adjust batch size">
       <button id="minus" aria-label="Fewer cups">&minus;</button>
       <div>
-        <div class="count"><span id="count">4</span> cups</div>
+        <div class="count"><span id="count">3</span> cups</div>
         <div class="label">Batch size</div>
       </div>
       <button id="plus" aria-label="More cups">+</button>
@@ -272,7 +272,7 @@
     </ul>
   </div>
 
-  <footer>Brewed hot in a glass teapot · 明前西湖龙井 · Best served fresh</footer>
+  <footer>Brewed hot in the 700ml Glass Teapot · 明前西湖龙井 · Best served fresh</footer>
 </div>
 
 <script>
@@ -282,7 +282,7 @@
   /* ---------- Ingredient scaling ---------- */
   var BASE = 4;            // base batch = 4 cups (~800 ml)
   var MIN = 1, MAX = 12;
-  var servings = BASE;
+  var servings = 3;        // 3 cups (~600 ml) fits the 700ml Glass Teapot
 
   var ingredients = [
     {key:"tea",   name:"West Lake Longjing leaves", sub:"明前西湖龙井 — about a heaped tsp per cup", amount:12,  unit:"g",  mode:"half"},
@@ -325,7 +325,7 @@
 
   document.getElementById("minus").addEventListener("click", function(){ setServings(servings-1); });
   document.getElementById("plus").addEventListener("click", function(){ setServings(servings+1); });
-  setServings(BASE);
+  setServings(3);
 
   /* ---------- Countdown timers ---------- */
   function fmtTime(s){
